@@ -112,42 +112,48 @@ typedef struct {
 
 ---
 
-## Cara Kompilasi & Menjalankan Program
+## Panduan Langkah demi Langkah untuk Anggota Tim (Clone sampai Pull Request)
 
-Pastikan seluruh file `.c` berada dalam satu folder yang sama, lalu jalankan perintah berikut di terminal:
+### 1. Terima Undangan GitHub
+* Cek email yang terdaftar di GitHub kalian (atau klik ikon lonceng notifikasi di pojok kanan atas GitHub), lalu klik **Accept invitation** dari `azuraa-sena` agar kalian memiliki akses *push*.
 
+### 2. Siapkan Folder & Clone Repositori ke Laptop
+* Buka **File Explorer**, masuk ke folder tempat menyimpan proyek kuliah, lalu klik kanan di area kosong → pilih **Open in Terminal** (atau buka terminal di VS Code dengan `Ctrl + ` `).
+* Jalankan perintah berikut satu per satu:
+  ```bash
+  git clone [https://github.com/azuraa-sena/sistem-servis-gadget.git](https://github.com/azuraa-sena/sistem-servis-gadget.git)
+  cd sistem-servis-gadget
+  code .
+  ```
+  *(Perintah `code .` akan langsung membuka folder proyek ini di VS Code).*
+
+### 3. Buat Branch Sendiri (Jangan Ngoding Langsung di `main`)
+Sebelum mulai mengedit kode, buat *branch* baru sesuai nomor anggota kalian di terminal VS Code:
+```bash
+git checkout -b fitur-anggota-2
+```
+*(Ganti angka `2` sesuai nomor anggota kalian, misalnya `fitur-anggota-3`, `fitur-anggota-4`, dst.).*
+
+### 4. Kerjakan Modul & Aturan Wajib
+* Edit **hanya file `.c` milik kalian masing-masing** yang sudah tersedia di folder proyek.
+* **Jangan mengubah isi `servis_gadget.h`** tanpa diskusi dengan Lead.
+* **Jangan membuat `int main()` baru** (fungsi `main()` hanya ada di `main.c`).
+* Gunakan fungsi `bersihkanBuffer()` jika memakai `scanf` sebelum `fgets` agar input teks tidak terlewati.
+
+### 5. Tes Kompilasi & Jalankan Program
+Pastikan kode kalian tidak error saat digabung dengan seluruh modul lain:
 ```bash
 gcc -Wall -Wextra main.c layanan.c input_transaksi.c kalkulasi_struk.c pencarian_laporan.c penyimpanan.c -o servis_gadget
 ```
-
 Untuk menjalankan program:
-* **Windows:**
-  ```bash
-  ./servis_gadget.exe
-  ```
-* **Linux / macOS:**
-  ```bash
-  ./servis_gadget
-  ```
+* **Windows:** `./servis_gadget.exe`
+* **Linux / macOS:** `./servis_gadget`
 
----
-
-## Alur Kerja Git & GitHub Tim
-
-1. **Clone Repositori** (sekali di awal):
-   ```bash
-   git clone [https://github.com/azuraa-sena/sistem-servis-gadget.git](https://github.com/azuraa-sena/sistem-servis-gadget.git)
-   cd sistem-servis-gadget
-   ```
-2. **Buat Branch Sendiri** sebelum mulai menulis kode (jangan langsung *push* ke `main`):
-   ```bash
-   git checkout -b fitur-anggota-2
-   ```
-   *(Ganti angka sesuai nomor anggota masing-masing, misal `fitur-anggota-3`).*
-3. **Simpan & Upload Perubahan** ke branch kalian:
-   ```bash
-   git add .
-   git commit -m "Implementasi modul katalog layanan"
-   git push origin fitur-anggota-2
-   ```
-4. **Pull Request (PR):** Buka halaman GitHub repositori ini, klik **Compare & pull request** dari branch kalian menuju branch `main` agar Lead dapat melakukan *review* dan menggabungkan kode.
+### 6. Upload Hasil Kerja & Buat Pull Request (PR)
+Setelah kode lolos tes jalan, unggah ke *branch* kalian lewat terminal:
+```bash
+git add .
+git commit -m "Selesai mengerjakan modul anggota X"
+git push origin fitur-anggota-2
+```
+*(Sesuaikan nama branch dengan milik kalian)*. Terakhir, buka halaman GitHub repositori ini di browser, klik tombol hijau **Compare & pull request**, lalu klik **Create pull request** agar Lead dapat mengecek dan menggabungkannya ke `main`.
