@@ -1,42 +1,126 @@
 # Sistem Pencatatan dan Pengelolaan Servis Gadget (C)
 
-Aplikasi berbasis Command Line Interface (CLI) menggunakan bahasa pemrograman C untuk mengelola layanan servis HP dan Laptop, mulai dari katalog layanan, pencatatan transaksi pelanggan, kalkulasi biaya/diskon, cetak struk, pencarian riwayat, hingga penyimpanan database file lokal.
+Aplikasi berbasis Command Line Interface (CLI) menggunakan bahasa pemrograman C untuk mengelola layanan servis HP dan Laptop. Sistem ini mencakup manajemen katalog layanan, pencatatan transaksi pelanggan, kalkulasi biaya & diskon bertingkat, pencetakan struk, pencarian riwayat servis, hingga penyimpanan database permanen menggunakan file handling.
 
 ---
 
-## Struktur File & Pembagian Tugas Tim
+## Arsitektur & Alur Kerja Program
 
-Setiap anggota **wajib** mengedit file `.c` sesuai nama yang ditentukan di bawah ini dan menyertakan `#include "servis_gadget.h"` di baris paling atas.
-
-| Anggota | Peran | File Tanggung Jawab | Fokus Fitur |
-| :--- | :--- | :--- | :--- |
-| **Anggota 1** | Lead & Integrator | `servis_gadget.h`, `main.c` | Struktur data (`struct`), prototipe fungsi, menu utama CLI, & integrasi GitHub |
-| **Anggota 2** | Modul Katalog Layanan | `layanan.c` | Inisialisasi daftar layanan & tabel harga (filter kategori HP / Laptop) |
-| **Anggota 3** | Modul Input Transaksi | `input_transaksi.c` | Input data pelanggan, No. Seri/IMEI, & keranjang layanan (*nested loop*) |
-| **Anggota 4** | Modul Biaya & Struk | `kalkulasi_struk.c` | Hitung subtotal, aturan diskon bertingkat, total akhir, & cetak struk |
-| **Anggota 5** | Modul Pencarian & Laporan | `pencarian_laporan.c` | Cari riwayat servis (No. Seri/IMEI/Nama) & rekap total pendapatan |
-| **Anggota 6** | Modul Database & Docs | `penyimpanan.c`, `README.md` | Simpan (`simpanData`) & muat (`muatData`) ke file `.txt` serta dokumentasi |
+Seluruh modul terhubung melalui satu kontrak header bernama **`servis_gadget.h`** dan dikendalikan oleh **`main.c`**:
+1. Saat program dijalankan, `main.c` memanggil **`inisialisasiKatalog()`** (Anggota 2) untuk menyiapkan daftar layanan dan **`muatData()`** (Anggota 6) untuk mengambil riwayat transaksi lama dari file `database_servis.txt`.
+2. Saat kasir/admin memilih menu transaksi baru, `main.c` menjalankan **`inputTransaksiBaru()`** (Anggota 3).
+3. Jika transaksi baru berhasil dibuat, `main.c` otomatis meneruskan data tersebut ke **`hitungBiayaDanDiskon()`** dan **`cetakStrukTransaksi()`** (Anggota 4), lalu menyimpannya lewat **`simpanData()`** (Anggota 6).
+4. Menu pencarian riwayat dan rekap pendapatan diproses oleh modul Anggota 5 (**`cariRiwayatServis()`** & **`tampilkanLaporanPendapatan()`**).
 
 ---
 
-## Aturan Penting Sebelum Ngoding (Wajib Dibaca Tim)
+## Panduan Detail Tugas Setiap Anggota
 
-1. **Jangan Mengubah `servis_gadget.h` Sembarangan:** File header ini adalah kontrak bersama. Jika butuh penambahan variabel di `struct` atau parameter fungsi, diskusikan dulu dengan Lead (Anggota 1).
-2. **Nama Fungsi & Parameter Harus Sama Persis:** Jangan mengubah nama fungsi atau tipe parameter yang sudah tertulis di file `.c` kalian masing-masing.
-3. **Jangan Membuat `int main()` Baru:** Fungsi `main()` hanya ada di `main.c`.
-4. **Gunakan `bersihkanBuffer()`:** Jika memakai `scanf` sebelum `fgets`, panggil `bersihkanBuffer()` agar input teks tidak terlewati.
+Setiap anggota **wajib** menulis kode hanya di file `.c` masing-masing yang sudah tersedia di repositori ini. Jangan membuat `int main()` baru dan jangan mengubah isi `servis_gadget.h` tanpa diskusi dengan Lead.
+
+### 1. Anggota 1 — Lead & Integrator (`servis_gadget.h`, `main.c`)
+* **Tanggung Jawab:** Merancang struktur data pusat (`Layanan` dan `Transaksi`), menyediakan menu utama CLI (`do-while` & `switch-case`), menghubungkan pointer antar-modul, serta mengelola *Pull Request* di GitHub.
+* **Status:** Kerangka utama sudah selesai dan siap digunakan oleh seluruh tim.
+
+---
+
+### 2. Anggota 2 — Modul Katalog Layanan (`layanan.c`)
+* **Fungsi yang Dikerjakan:**
+  1. `void inisialisasiKatalog(Layanan *katalog, int *jumlahLayanan)`
+  2. `void tampilkanKatalogLayanan(const Layanan *katalog, int jumlahLayanan)`
+* **Detail Tugas:**
+  * Pada `inisialisasiKatalog`, isi array `katalog` secara *hardcode* dengan minimal 6–10 jenis layanan servis (campuran kategori `"HP"` dan `"Laptop"`), lengkap dengan `id_layanan`, `kategori`, `nama_layanan`, dan `harga`, lalu perbarui nilai `*jumlahLayanan`.
+  * Pada `tampilkanKatalogLayanan`, buat opsi tampilan (misalnya: tampilkan semua, khusus HP, atau khusus Laptop menggunakan `if-else` / `strcmp`), lalu cetak daftar layanan dalam bentuk tabel yang rapi menggunakan perulangan.
+* **Materi Wajib:** Array of Struct, Function, Percabangan (filter kategori HP/Laptop), dan Perulangan.
+
+---
+
+### 3. Anggota 3 — Modul Input Pelanggan & Keranjang Servis (`input_transaksi.c`)
+* **Fungsi yang Dikerjakan:**
+  1. `void inputTransaksiBaru(Transaksi *daftarTrx, int *jumlahData, const Layanan *katalog, int jumlahLayanan)`
+* **Detail Tugas:**
+  * Cek terlebih dahulu apakah `*jumlahData < MAX_TRANSAKSI`.
+  * Isi `id_transaksi` otomatis (misal `*jumlahData + 1`), lalu minta input `nama_pelanggan`, `no_hp`, `jenis_gadget` (`"HP"` atau `"Laptop"`), dan `no_seri_imei` (sebagai identitas unik perangkat).
+  * Tampilkan daftar layanan yang sesuai dengan `jenis_gadget` pelanggan, lalu gunakan **perulangan (nested loop)** agar pelanggan bisa memilih **satu atau lebih layanan** (maksimal `MAX_ITEM_KERANJANG`).
+  * Simpan layanan yang dipilih ke dalam array `daftarTrx[*jumlahData].item_layanan[...]` dan catat total itemnya ke `jumlah_item`.
+  * Di akhir fungsi, naikkan jumlah transaksi dengan `(*jumlahData)++`.
+* **Materi Wajib:** Struct, Array, Pointer (`*jumlahData`), dan Nested Loop (loop transaksi & loop pemilihan banyak layanan).
+
+---
+
+### 4. Anggota 4 — Modul Kalkulasi Biaya, Diskon & Struk (`kalkulasi_struk.c`)
+* **Fungsi yang Dikerjakan:**
+  1. `void hitungBiayaDanDiskon(Transaksi *trx)`
+  2. `void cetakStrukTransaksi(const Transaksi *trx)`
+* **Detail Tugas:**
+  * Pada `hitungBiayaDanDiskon`: jumlahkan seluruh `harga` dari `trx->item_layanan[0 ... trx->jumlah_item - 1]` dan simpan ke `trx->subtotal`.
+  * Terapkan aturan diskon menggunakan **percabangan `if-else` bertingkat** (contoh: jika `subtotal >= 500000` diskon 10%, jika `subtotal >= 250000` diskon 5%, selain itu 0%). Simpan nominal potongan ke `trx->diskon`, lalu hitung `trx->total_akhir = trx->subtotal - trx->diskon`.
+  * Pada `cetakStrukTransaksi`: tampilkan nota/struk transaksi secara rapi ke layar berisi ID transaksi, data pelanggan, No. Seri/IMEI, rincian layanan yang diambil, subtotal, diskon, dan total akhir yang harus dibayar.
+* **Materi Wajib:** Function, Percabangan (`if-else` bertingkat), dan Pointer (`trx->...`).
+
+---
+
+### 5. Anggota 5 — Modul Pencarian Riwayat & Laporan Pendapatan (`pencarian_laporan.c`)
+* **Fungsi yang Dikerjakan:**
+  1. `void cariRiwayatServis(const Transaksi *daftarTrx, int jumlahData)`
+  2. `void tampilkanLaporanPendapatan(const Transaksi *daftarTrx, int jumlahData)`
+* **Detail Tugas:**
+  * Pada `cariRiwayatServis`: minta input kata kunci pencarian berupa **Nomor Seri / IMEI** (atau Nama Pelanggan), lalu telusuri array `daftarTrx` menggunakan perulangan dan `strcmp` / `strstr`. Jika ditemukan, tampilkan detail riwayat servis beserta total biayanya; jika tidak ada, tampilkan pesan data tidak ditemukan.
+  * Pada `tampilkanLaporanPendapatan`: tampilkan total seluruh transaksi yang tercatat beserta total akumulasi pendapatan (`total_akhir` dari semua transaksi). **Sangat disarankan** membuat fungsi pembantu rekursif (misal `double hitungTotalRekursif(const Transaksi *daftarTrx, int n)`) untuk menghitung total pendapatan.
+* **Materi Wajib:** Function, Perulangan, Percabangan (`strcmp`), dan Recursive Function.
+
+---
+
+### 6. Anggota 6 — Modul Database File Handling & Dokumentasi (`penyimpanan.c`, `README.md`)
+* **Fungsi yang Dikerjakan:**
+  1. `void simpanData(const Transaksi *daftarTrx, int jumlahData)`
+  2. `void muatData(Transaksi *daftarTrx, int *jumlahData)`
+* **Detail Tugas:**
+  * Gunakan konstanta `NAMA_FILE_DB` (`"database_servis.txt"`) yang sudah didefinisikan di `servis_gadget.h`.
+  * Pada `simpanData`: buka file dengan `fopen(NAMA_FILE_DB, "w")` (atau mode binary `"wb"` dengan `fwrite`), tuliskan seluruh data `daftarTrx` termasuk daftar item layanan di dalamnya, lalu tutup file dengan `fclose()`.
+  * Pada `muatData`: buka file dengan `fopen(NAMA_FILE_DB, "r")` (atau `"rb"` dengan `fread`). Jika file belum ada (`FILE *fp == NULL`), cukup biarkan `*jumlahData = 0` tanpa membuat program error. Jika file ada, muat seluruh data kembali ke array `daftarTrx` dan perbarui `*jumlahData`.
+  * Setelah seluruh modul anggota selesai digabungkan, perbarui bagian bawah `README.md` ini dengan contoh *output* program jika diperlukan.
+* **Materi Wajib:** File Handling (`fopen`, `fprintf`/`fwrite`, `fscanf`/`fread`, `fclose`), Pointer (`FILE *`), dan Perulangan.
+
+---
+
+## Struktur Data Referensi (`servis_gadget.h`)
+
+Gunakan nama variabel *struct* berikut agar tidak terjadi error saat kompilasi:
+
+```c
+typedef struct {
+    int id_layanan;
+    char kategori[15];      // "HP" atau "Laptop"
+    char nama_layanan[60];
+    double harga;
+} Layanan;
+
+typedef struct {
+    int id_transaksi;
+    char nama_pelanggan[50];
+    char no_hp[20];
+    char jenis_gadget[15];  // "HP" atau "Laptop"
+    char no_seri_imei[35];
+    Layanan item_layanan[MAX_ITEM_KERANJANG];
+    int jumlah_item;
+    double subtotal;
+    double diskon;
+    double total_akhir;
+} Transaksi;
+```
 
 ---
 
 ## Cara Kompilasi & Menjalankan Program
 
-Pastikan seluruh file `.c` berada dalam satu folder yang sama, lalu buka terminal dan jalankan perintah berikut untuk menggabungkan semua modul:
+Pastikan seluruh file `.c` berada dalam satu folder yang sama, lalu jalankan perintah berikut di terminal:
 
 ```bash
-gcc main.c layanan.c input_transaksi.c kalkulasi_struk.c pencarian_laporan.c penyimpanan.c -o servis_gadget
+gcc -Wall -Wextra main.c layanan.c input_transaksi.c kalkulasi_struk.c pencarian_laporan.c penyimpanan.c -o servis_gadget
 ```
 
-Untuk menjalankan program hasil kompilasi:
+Untuk menjalankan program:
 * **Windows:**
   ```bash
   ./servis_gadget.exe
@@ -50,19 +134,20 @@ Untuk menjalankan program hasil kompilasi:
 
 ## Alur Kerja Git & GitHub Tim
 
-1. **Clone Repositori** (dilakukan sekali di awal):
+1. **Clone Repositori** (sekali di awal):
    ```bash
-   git clone https://github.com/azuraa-sena/sistem-servis-gadget.git
+   git clone [https://github.com/azuraa-sena/sistem-servis-gadget.git](https://github.com/azuraa-sena/sistem-servis-gadget.git)
    cd sistem-servis-gadget
    ```
 2. **Buat Branch Sendiri** sebelum mulai menulis kode (jangan langsung *push* ke `main`):
    ```bash
    git checkout -b fitur-anggota-2
    ```
+   *(Ganti angka sesuai nomor anggota masing-masing, misal `fitur-anggota-3`).*
 3. **Simpan & Upload Perubahan** ke branch kalian:
    ```bash
    git add .
-   git commit -m "Menambahkan fitur katalog layanan"
+   git commit -m "Implementasi modul katalog layanan"
    git push origin fitur-anggota-2
    ```
-4. **Pull Request (PR):** Buka halaman GitHub repositori ini, klik **Compare & pull request** dari branch kalian menuju branch `main` agar Lead dapat mengecek dan menggabungkan kode.
+4. **Pull Request (PR):** Buka halaman GitHub repositori ini, klik **Compare & pull request** dari branch kalian menuju branch `main` agar Lead dapat melakukan *review* dan menggabungkan kode.
